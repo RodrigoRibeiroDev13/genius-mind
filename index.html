@@ -203,7 +203,15 @@
         <h3>📂 Meus Mapas Mentais Salvos</h3>
         <button class="close-modal" id="closeMyMapsModal">✕</button>
       </div>
-      <div class="folder-actions"><button class="btn btn-outline" id="btnCreateFolder">＋ Nova pasta</button><select id="folderFilter" class="folder-filter"><option value="all">Todas as pastas</option></select></div>
+      <div class="folder-actions">
+        <button type="button" class="btn btn-outline" id="btnCreateFolder">＋ Nova pasta</button>
+        <select id="folderFilter" class="folder-filter"><option value="all">Todas as pastas</option></select>
+      </div>
+      <div class="folder-create-row hidden" id="folderCreateRow">
+        <input type="text" id="folderNameInput" maxlength="40" placeholder="Nome da pasta" aria-label="Nome da nova pasta" />
+        <button type="button" class="btn btn-primary" id="btnConfirmFolder">Criar</button>
+        <button type="button" class="btn btn-outline" id="btnCancelFolder">Cancelar</button>
+      </div>
       <div id="savedMapsList" style="max-height: 320px; overflow-y: auto; margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
         <p style="color: var(--gm-muted); text-align: center; padding: 20px;">Faça login para ver os seus mapas.</p>
       </div>

@@ -17,6 +17,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
 </head>
 <body>
 
@@ -51,12 +52,13 @@
     <div class="top-actions">
       <button class="btn btn-ghost" id="btnNewMap" title="Criar novo mapa limpo">+ Novo</button>
       <button class="btn btn-ghost" id="btnMyMaps" title="Meus Mapas salvos na nuvem">📂 Meus Mapas</button>
+      <button class="btn btn-ghost" id="btnTheme" title="Alternar tema">☀️ Tema</button>
       <button class="btn btn-ghost" id="btnAutoLayout" title="Organizar nós automaticamente">⚡ Auto-Organizar</button>
       <button class="btn btn-ghost" id="btnSave" title="Salvar no Sistema">💾 Salvar</button>
       
       <label class="btn btn-outline" title="Importar ficheiro">
         📁 Subir Ficheiro
-        <input type="file" id="fileUpload" accept=".svg,.json,.md,.txt" hidden />
+        <input type="file" id="fileUpload" accept=".svg,.json,.md,.txt,.html,.htm,.png,.jpg,.jpeg,.webp,.gif,.mp4,.webm,.mp3,.wav,.pdf" hidden />
       </label>
 
       <div class="dropdown">
@@ -138,7 +140,16 @@
         <button type="button" class="fmt-btn" data-cmd="justifyRight" title="Direita">➡️</button>
       </div>
 
-      <div id="modalEditableArea" contenteditable="true" class="editable-content-box" placeholder="Digite o conteúdo..."></div>
+      <div class="format-toolbar extra-tools">
+        <button type="button" class="fmt-btn" id="btnEmoji" title="Inserir carinha">😊 Carinhas</button>
+        <button type="button" class="fmt-btn" id="btnInsertLink" title="Inserir link">🔗 Link</button>
+        <label class="fmt-btn" for="nodeAttachmentInput">📎 Anexar</label>
+        <input id="nodeAttachmentInput" type="file" accept="image/*,video/*,audio/*,.pdf,.txt,.md" multiple hidden />
+      </div>
+      <div id="modalEditableArea" contenteditable="true" class="editable-content-box" data-placeholder="Digite o conteúdo..."></div>
+      <label class="field-label" for="nodeNotes">📝 Anotações / observações</label>
+      <textarea id="nodeNotes" class="node-notes-input" placeholder="Registre detalhes, links e lembretes deste tópico..."></textarea>
+      <div id="nodeAttachmentsPreview" class="attachment-preview"></div>
 
       <div class="controls-grid">
         <div class="control-box-item">
@@ -192,6 +203,7 @@
         <h3>📂 Meus Mapas Mentais Salvos</h3>
         <button class="close-modal" id="closeMyMapsModal">✕</button>
       </div>
+      <div class="folder-actions"><button class="btn btn-outline" id="btnCreateFolder">＋ Nova pasta</button><select id="folderFilter" class="folder-filter"><option value="all">Todas as pastas</option></select></div>
       <div id="savedMapsList" style="max-height: 320px; overflow-y: auto; margin-top: 12px; display: flex; flex-direction: column; gap: 8px;">
         <p style="color: var(--gm-muted); text-align: center; padding: 20px;">Faça login para ver os seus mapas.</p>
       </div>

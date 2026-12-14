@@ -14,6 +14,7 @@ if (!firebase.apps.length) {
 }
 const auth = firebase.auth();
 const db = firebase.firestore();
+const storage = firebase.storage();
 
 let nodes = [
     { id: 'node-root', text: 'Meu Mapa Estratégico', x: 5000, y: 5000, parent: null, color: '#FF5E00', width: 180, height: 60, fontSize: 14 }
@@ -60,6 +61,7 @@ window.onload = () => {
     initAIAndFiles();
     initMyMapsModal();
     initAdvancedEditor();
+    initTheme();
     loadMapFromURL();
     
     centerOnNode('node-root');
@@ -94,6 +96,9 @@ function render() {
         el.style.borderColor = node.color || '#334155';
         
         el.innerHTML = node.text;
+        if (node.notes) { const note = document.createElement('div'); note.className='node-note-preview'; note.textContent=node.notes; el.appendChild(note); }
+        if (node.attachments && node.attachments.length) { const media=document.createElement('div'); media.className='node-attachments'; node.attachments.forEach(a=>{ if(a.type && a.type.startsWith('image/')) { const im=document.createElement('img'); im.src=a.data || a.url; im.alt=a.name||'Anexo'; media.appendChild(im); } else { const link=document.createElement('a'); link.href=a.data || a.url; link.target='_blank'; link.rel='noopener'; link.textContent='📎 '+(a.name||'Abrir anexo'); media.appendChild(link); } }); el.appendChild(media); }
+        el.addEventListener('mouseup', () => { const w=Math.round(el.getBoundingClientRect().width/scale), h=Math.round(el.getBoundingClientRect().height/scale); if(w>0 && h>0){node.width=Math.max(120,Math.min(700,w));node.height=Math.max(55,Math.min(600,h));} });
 
         el.addEventListener('click', (e) => {
             selectedNodeId = node.id;
@@ -150,13 +155,18 @@ function render() {
                 const x2 = node.x + (nW / 2);
                 const y2 = node.y + (nH / 2);
 
-                const curve = `M ${x1} ${y1} C ${x1 + 60} ${y1}, ${x2 - 60} ${y2}, ${x2} ${y2}`;
+                const ox=node.lineOffsetX||0, oy=node.lineOffsetY||0;
+                const curve = `M ${x1} ${y1} C ${x1 + 60 + ox} ${y1 + oy}, ${x2 - 60 + ox} ${y2 + oy}, ${x2} ${y2}`;
                 
                 line.setAttribute('d', curve);
                 line.setAttribute('stroke', node.color || '#334155');
                 line.setAttribute('stroke-width', '3.5');
                 line.setAttribute('fill', 'none');
                 connectionsLayer.appendChild(line);
+                const handle=document.createElementNS('http://www.w3.org/2000/svg','circle');
+                handle.setAttribute('class','connection-handle'); handle.setAttribute('cx',(x1+x2)/2+ox); handle.setAttribute('cy',(y1+y2)/2+oy); handle.setAttribute('r','7'); handle.setAttribute('fill','#FFA726'); handle.setAttribute('stroke','#fff'); handle.setAttribute('stroke-width','2'); handle.style.pointerEvents='all'; handle.style.cursor='move';
+                handle.addEventListener('mousedown',ev=>{ev.stopPropagation(); ev.preventDefault(); const sx=ev.clientX, sy=ev.clientY, startOx=ox, startOy=oy; const move=e=>{node.lineOffsetX=startOx+(e.clientX-sx)/scale;node.lineOffsetY=startOy+(e.clientY-sy)/scale;render();}; const up=()=>{window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',up);}; window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);});
+                connectionsLayer.appendChild(handle);
             }
         } else {
             const rEl = nodeElements[node.id];
@@ -173,6 +183,9 @@ function render() {
 // Editor Avançado com Preview ao Vivo
 let tempFontSize = 14;
 let tempBoxWidth = 180;
+let tempNodeNotes = '';
+let tempAttachments = [];
+let currentFolder = 'Geral';
 
 function abrirEditorAvancado(nodeId) {
     const node = nodes.find(n => n.id === nodeId);
@@ -180,6 +193,10 @@ function abrirEditorAvancado(nodeId) {
 
     selectedNodeId = nodeId;
     modalEditableArea.innerHTML = node.text;
+    document.getElementById('nodeNotes').value = node.notes || '';
+    tempNodeNotes = node.notes || '';
+    tempAttachments = [...(node.attachments || [])];
+    renderAttachmentPreview();
     tempFontSize = node.fontSize || 14;
     tempBoxWidth = node.width || 180;
 
@@ -236,6 +253,10 @@ function initAdvancedEditor() {
         updateEditorUI();
     };
 
+    document.getElementById('btnEmoji').onclick = () => { const emoji=prompt('Escolha uma carinha para inserir:', '😊 😀 😂 ❤️ 👍 🤔 🚀 ⭐'); if(emoji){ modalEditableArea.focus(); document.execCommand('insertText',false,emoji); updateEditorUI(); } };
+    document.getElementById('btnInsertLink').onclick = () => { const url=prompt('Cole o endereço do link (https://...)'); if(!url)return; if(!/^https?:\/\//i.test(url)){showToast('Use um endereço iniciado por http:// ou https://');return;} const label=prompt('Texto que aparecerá no tópico:','Abrir link')||url; modalEditableArea.focus(); document.execCommand('insertHTML',false,`<a href="${url.replace(/"/g,'&quot;')}" target="_blank" rel="noopener">${label.replace(/</g,'&lt;')}</a>`); updateEditorUI(); };
+    document.getElementById('nodeAttachmentInput').onchange = async (e) => { for(const file of Array.from(e.target.files||[])){ if(file.size>8*1024*1024){showToast('Cada anexo deve ter até 8 MB.');continue;} const data=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);}); tempAttachments.push({name:file.name,type:file.type,data}); } renderAttachmentPreview(); e.target.value=''; };
+
     document.getElementById('btnSaveEdit').onclick = () => {
         if (!selectedNodeId) return;
         const node = nodes.find(n => n.id === selectedNodeId);
@@ -243,6 +264,8 @@ function initAdvancedEditor() {
             node.text = modalEditableArea.innerHTML.trim() || 'Sem título';
             node.fontSize = tempFontSize;
             node.width = tempBoxWidth;
+            node.notes = document.getElementById('nodeNotes').value.trim();
+            node.attachments = tempAttachments;
             render();
             showToast('Tópico atualizado com sucesso!');
         }
@@ -479,9 +502,11 @@ function initToolbarActions() {
                 targetMapId = 'map_' + Date.now();
             }
 
+            const cloudNodes = await uploadNodeAttachments(user.uid, targetMapId);
             await db.collection('maps').doc(targetMapId).set({
                 title: currentTitle,
-                nodes: nodes,
+                folder: currentFolder || 'Geral',
+                nodes: cloudNodes,
                 owner: user.uid,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             });
@@ -496,9 +521,12 @@ function initToolbarActions() {
     document.getElementById('btnShare').onclick = async () => {
         const mapId = currentLoadedMapId || ('map_' + Date.now());
         const currentTitle = mapTitleInput ? mapTitleInput.value : 'Meu Mapa Estratégico';
+        const shareUser = auth.currentUser;
+        const cloudNodes = shareUser ? await uploadNodeAttachments(shareUser.uid, mapId) : nodes;
         await db.collection('maps').doc(mapId).set({
             title: currentTitle,
-            nodes: nodes,
+            folder: currentFolder || 'Geral',
+            nodes: cloudNodes,
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
         currentLoadedMapId = mapId;
@@ -519,6 +547,9 @@ function initMyMapsModal() {
     const btn = document.getElementById('btnMyMaps');
     const closeBtn = document.getElementById('closeMyMapsModal');
     const listContainer = document.getElementById('savedMapsList');
+    const folderFilter = document.getElementById('folderFilter');
+    document.getElementById('btnCreateFolder').onclick = () => { const name=prompt('Nome da nova pasta:'); if(!name || !name.trim()) return; const opt=document.createElement('option'); opt.value=name.trim(); opt.textContent=name.trim(); folderFilter.appendChild(opt); folderFilter.value=name.trim(); currentFolder=name.trim(); showToast('Pasta criada. Salve mapas nela.'); };
+    folderFilter.onchange = () => { currentFolder=folderFilter.value==='all'?'Geral':folderFilter.value; btn.click(); };
 
     btn.onclick = async () => {
         const user = auth.currentUser;
@@ -539,8 +570,10 @@ function initMyMapsModal() {
             }
 
             listContainer.innerHTML = '';
+            const folderNames=new Set(['Geral']); snapshot.forEach(d=>folderNames.add(d.data().folder||'Geral')); folderFilter.innerHTML='<option value="all">Todas as pastas</option>'; folderNames.forEach(f=>{const o=document.createElement('option');o.value=f;o.textContent=f;folderFilter.appendChild(o);});
             snapshot.forEach(docSnap => {
                 const data = docSnap.data();
+                if(folderFilter.value!=='all' && (data.folder||'Geral')!==folderFilter.value) return;
                 const mapId = docSnap.id;
 
                 const item = document.createElement('div');
@@ -552,6 +585,7 @@ function initMyMapsModal() {
                 titleSpan.onclick = () => {
                     nodes = data.nodes || nodes;
                     currentLoadedMapId = mapId;
+                    currentFolder=data.folder||'Geral';
                     if (mapTitleInput) mapTitleInput.value = data.title || 'Meu Mapa';
                     if (mapTitleTopInput) mapTitleTopInput.value = data.title || 'Meu Mapa';
                     centerOnNode('node-root');
@@ -675,6 +709,10 @@ function buildMapSVGData() {
     const height = Math.ceil(maxY - minY);
 
     // Monta cada nó usando foreignObject para preservar quebra de linha, negrito, itálico e tamanho exato
+    const connectionsClone = connectionsLayer.cloneNode(true);
+    connectionsClone.querySelectorAll('.connection-handle').forEach(el => el.remove());
+    const connectionsMarkup = connectionsClone.innerHTML;
+
     const nodesMarkup = nodes.map(n => {
         const w = n.realWidth || n.width || 180;
         const h = n.realHeight || n.height || 60;
@@ -689,7 +727,7 @@ function buildMapSVGData() {
             .replace(/&nbsp;/g, ' ');
 
         return `
-        <foreignObject x="${n.x}" y="${n.y}" width="${w}" height="${h + 10}">
+        <foreignObject x="${n.x}" y="${n.y}" width="${w}" height="${h}">
             <div xmlns="http://www.w3.org/1999/xhtml" style="
                 box-sizing: border-box;
                 width: ${w}px;
@@ -712,7 +750,7 @@ function buildMapSVGData() {
     const svgString = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${width} ${height}" width="${width}" height="${height}">
     <rect x="${minX}" y="${minY}" width="${width}" height="${height}" fill="#0F172A"/>
-    <g>${connectionsLayer.innerHTML}</g>
+    <g>${connectionsMarkup}</g>
     <g>${nodesMarkup}</g>
 </svg>`;
 
@@ -729,16 +767,17 @@ function renderSVGToCanvas(svgString, width, height) {
         img.onload = () => {
             // Limita o fator de escala para nunca ultrapassar 4096px e evitar corrupção de memória
             const maxDim = Math.max(width, height);
-            const pixelRatio = maxDim > 2000 ? 1 : 2;
+            const pixelRatio = Math.min(2, 4096 / maxDim);
+            const safeRatio = Math.max(0.1, pixelRatio);
 
             const canvas = document.createElement('canvas');
-            canvas.width = width * pixelRatio;
-            canvas.height = height * pixelRatio;
+            canvas.width = Math.ceil(width * safeRatio);
+            canvas.height = Math.ceil(height * safeRatio);
 
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#0F172A';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.scale(pixelRatio, pixelRatio);
+            ctx.scale(safeRatio, safeRatio);
             ctx.drawImage(img, 0, 0, width, height);
 
             resolve(canvas);
@@ -892,13 +931,19 @@ function initAIAndFiles() {
         const reader = new FileReader();
         reader.onload = (event) => {
             try {
-                if (file.name.endsWith('.json')) {
+                if (file.name.toLowerCase().endsWith('.json')) {
                     const data = JSON.parse(event.target.result);
                     nodes = data.nodes || data;
                     if (data.title) {
                         if (mapTitleInput) mapTitleInput.value = data.title;
                         if (mapTitleTopInput) mapTitleTopInput.value = data.title;
                     }
+                } else if (file.type.startsWith('image/') || file.type.startsWith('video/') || file.type.startsWith('audio/') || file.type==='application/pdf') {
+                    const dataUrl = event.target.result; nodes=[{id:'node-root',text:file.name,x:5000,y:5000,parent:null,color:'#FF5E00',width:260,height:90,fontSize:14,attachments:[{name:file.name,type:file.type,data:dataUrl}]}];
+                } else if (file.name.toLowerCase().endsWith('.svg')) {
+                    const parsed = new DOMParser().parseFromString(event.target.result,'image/svg+xml');
+                    const labels = Array.from(parsed.querySelectorAll('text')).map(t=>t.textContent.trim()).filter(Boolean);
+                    const title = parsed.querySelector('title')?.textContent || file.name; nodes=[{id:'node-root',text:title,x:5000,y:5000,parent:null,color:'#FF5E00',width:220,height:70,fontSize:14}]; labels.forEach((v,i)=>nodes.push({id:'import-'+i,text:v,x:5300,y:4900+i*100,parent:'node-root',color:'#38BDF8',width:200,height:60,fontSize:14}));
                 } else {
                     const lines = event.target.result.split('\n').filter(l => l.trim() !== '');
                     nodes = [{ id: 'node-root', text: file.name, x: 5000, y: 5000, parent: null, color: '#FF5E00', width: 180, height: 60, fontSize: 14 }];
@@ -916,7 +961,7 @@ function initAIAndFiles() {
                 showToast('Erro ao ler o ficheiro.');
             }
         };
-        reader.readAsText(file);
+        if(file.type.startsWith('image/') || file.type.startsWith('video/') || file.type.startsWith('audio/') || file.type==='application/pdf') reader.readAsDataURL(file); else reader.readAsText(file);
     };
 }
 
@@ -988,4 +1033,33 @@ function initAuth() {
             btnLogout.classList.add('hidden');
         }
     });
+}
+
+
+function renderAttachmentPreview(){
+ const box=document.getElementById('nodeAttachmentsPreview'); if(!box)return; box.innerHTML='';
+ tempAttachments.forEach((a,i)=>{const chip=document.createElement('div');chip.className='attachment-chip';const label=document.createElement('span');label.textContent=(a.type||'').startsWith('image/')?'🖼️ ': '📎 ';label.textContent+=a.name||'Anexo';const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.title='Remover anexo';remove.onclick=()=>{tempAttachments.splice(i,1);renderAttachmentPreview();};chip.append(label,remove);box.appendChild(chip);});
+}
+function initTheme(){
+ const key='geniusMindTheme'; const saved=localStorage.getItem(key)||'dark'; document.body.classList.toggle('light-theme',saved==='light');
+ const btn=document.getElementById('btnTheme'); const update=()=>{const light=document.body.classList.contains('light-theme');btn.textContent=light?'🌙 Tema escuro':'☀️ Tema claro';}; update();
+ btn.onclick=()=>{document.body.classList.toggle('light-theme');localStorage.setItem(key,document.body.classList.contains('light-theme')?'light':'dark');update();};
+}
+
+
+async function uploadNodeAttachments(uid, mapId){
+ const result=[];
+ for(const node of nodes){
+  const copy={...node,attachments:[]};
+  for(const att of (node.attachments||[])){
+   if(att.data && att.data.startsWith('data:')){
+    const safeName=(att.name||'anexo').replace(/[^a-zA-Z0-9._-]/g,'_');
+    const ref=storage.ref().child(`users/${uid}/maps/${mapId}/${node.id}/${Date.now()}_${safeName}`);
+    const uploaded=await ref.putString(att.data,'data_url',{contentType:att.type||'application/octet-stream'});
+    copy.attachments.push({name:att.name,type:att.type,url:await uploaded.ref.getDownloadURL()});
+   } else copy.attachments.push(att);
+  }
+  result.push(copy);
+ }
+ return result;
 }

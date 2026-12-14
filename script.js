@@ -62,6 +62,7 @@ window.onload = () => {
     initMyMapsModal();
     initAdvancedEditor();
     initTheme();
+    initPresentationControls();
     loadMapFromURL();
     
     centerOnNode('node-root');
@@ -470,6 +471,18 @@ function initToolbarActions() {
         };
     });
 
+    const customNodeColor = document.getElementById('customNodeColor');
+    if (customNodeColor) {
+        customNodeColor.addEventListener('input', () => {
+            if (!selectedNodeId) return;
+            const node = nodes.find(n => n.id === selectedNodeId);
+            if (node) {
+                node.color = customNodeColor.value;
+                render();
+            }
+        });
+    }
+
     document.getElementById('btnNewMap').onclick = () => {
         if (confirm('Criar um novo mapa apagará o atual não guardado. Continuar?')) {
             nodes = [{ id: 'node-root', text: 'Meu Mapa Estratégico', x: 5000, y: 5000, parent: null, color: '#FF5E00', width: 180, height: 60, fontSize: 14 }];
@@ -526,18 +539,21 @@ function initToolbarActions() {
                 }
             }
 
+            const isNewMap = !targetMapId;
             if (!targetMapId) {
                 targetMapId = 'map_' + Date.now();
             }
 
             const cloudNodes = await uploadNodeAttachments(user.uid, targetMapId);
-            await db.collection('maps').doc(targetMapId).set({
+            const mapPayload = {
                 title: currentTitle,
                 folder: (document.getElementById('saveFolderSelect')?.value || currentFolder || 'Geral'),
                 nodes: cloudNodes,
                 owner: user.uid,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            });
+            };
+            if (isNewMap) mapPayload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+            await db.collection('maps').doc(targetMapId).set(mapPayload, { merge: true });
 
             currentLoadedMapId = targetMapId;
             showToast('Mapa salvo com sucesso!');
@@ -578,15 +594,24 @@ function initMyMapsModal() {
     const folderFilter = document.getElementById('folderFilter');
     const saveFolderSelect = document.getElementById('saveFolderSelect');
     const createBtn = document.getElementById('btnCreateFolder');
+    const renameFolderBtn = document.getElementById('btnRenameFolder');
+    const deleteFolderBtn = document.getElementById('btnDeleteFolder');
     const createRow = document.getElementById('folderCreateRow');
     const folderNameInput = document.getElementById('folderNameInput');
     const confirmFolderBtn = document.getElementById('btnConfirmFolder');
     const cancelFolderBtn = document.getElementById('btnCancelFolder');
+    const searchInput = document.getElementById('mapSearchInput');
+    const sortSelect = document.getElementById('mapSortSelect');
+    const favoritesOnly = document.getElementById('favoritesOnly');
+    let cachedMaps = [], cachedFolders = [];
 
-    const showCreateRow = (show) => {
+    const showCreateRow = show => {
         createRow.classList.toggle('hidden', !show);
         if (show) { folderNameInput.value = ''; folderNameInput.focus(); }
     };
+    const folderPath = data => data.path || data.name || 'Geral';
+    const folderParent = path => path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : 'Geral';
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
     async function loadSavedMaps(preferredFolder = null) {
         const user = auth.currentUser;
@@ -595,97 +620,31 @@ function initMyMapsModal() {
             document.getElementById('authModal').classList.remove('hidden');
             return;
         }
-        listContainer.innerHTML = '<p style="color:var(--gm-muted); text-align:center;">Carregando mapas...</p>';
+        listContainer.innerHTML = '<p class="empty-maps-message">Carregando mapas...</p>';
         try {
             const [mapsSnapshot, foldersSnapshot] = await Promise.all([
                 db.collection('maps').where('owner', '==', user.uid).get(),
                 db.collection('folders').where('owner', '==', user.uid).get()
             ]);
-
+            cachedMaps = mapsSnapshot.docs.map(doc => ({id:doc.id, ...doc.data()}));
+            cachedFolders = foldersSnapshot.docs.map(doc => ({id:doc.id, ...doc.data(), path:folderPath(doc.data())}));
             const folderNames = new Set(['Geral']);
-            foldersSnapshot.forEach(doc => folderNames.add(doc.data().name));
-            mapsSnapshot.forEach(doc => folderNames.add(doc.data().folder || 'Geral'));
-
+            cachedFolders.forEach(f => folderNames.add(f.path));
+            cachedMaps.forEach(m => folderNames.add(m.folder || 'Geral'));
             const selected = preferredFolder || folderFilter.value || 'all';
             const sortedFolders = [...folderNames].sort((a,b) => a.localeCompare(b, 'pt-BR'));
             folderFilter.innerHTML = '<option value="all">Todas as pastas</option>';
             if (saveFolderSelect) saveFolderSelect.innerHTML = '';
-            sortedFolders.forEach(name => {
-                const filterOption = document.createElement('option');
-                filterOption.value = name;
-                filterOption.textContent = name;
-                folderFilter.appendChild(filterOption);
-                if (saveFolderSelect) {
-                    const saveOption = document.createElement('option');
-                    saveOption.value = name;
-                    saveOption.textContent = name;
-                    saveFolderSelect.appendChild(saveOption);
-                }
+            sortedFolders.forEach(path => {
+                const option = document.createElement('option');
+                option.value = path;
+                option.textContent = path === 'Geral' ? '📁 Geral' : '📁 ' + path.replaceAll('/', ' › ');
+                folderFilter.appendChild(option);
+                if (saveFolderSelect) { const saveOption=document.createElement('option'); saveOption.value=path; saveOption.textContent=path.replaceAll('/',' › '); saveFolderSelect.appendChild(saveOption); }
             });
+            if (saveFolderSelect) saveFolderSelect.value = sortedFolders.includes(currentFolder) ? currentFolder : 'Geral';
             folderFilter.value = sortedFolders.includes(selected) ? selected : 'all';
-            const chosenSaveFolder = sortedFolders.includes(currentFolder) ? currentFolder : 'Geral';
-            if (saveFolderSelect) saveFolderSelect.value = sortedFolders.includes(selected) && selected !== 'all' ? selected : chosenSaveFolder;
-            currentFolder = saveFolderSelect?.value || (folderFilter.value === 'all' ? 'Geral' : folderFilter.value);
-
-            listContainer.innerHTML = '';
-            let visibleCount = 0;
-            mapsSnapshot.forEach(docSnap => {
-                const data = docSnap.data();
-                if (folderFilter.value !== 'all' && (data.folder || 'Geral') !== folderFilter.value) return;
-                visibleCount++;
-                const mapId = docSnap.id;
-                const item = document.createElement('div');
-                item.className = 'saved-map-item';
-                const titleSpan = document.createElement('span');
-                titleSpan.textContent = data.title || 'Sem título';
-                titleSpan.className = 'saved-map-title';
-                titleSpan.onclick = () => {
-                    nodes = data.nodes || nodes;
-                    currentLoadedMapId = mapId;
-                    currentFolder = data.folder || 'Geral';
-                    const saveFolderSelect = document.getElementById('saveFolderSelect');
-                    if (saveFolderSelect) saveFolderSelect.value = currentFolder;
-                    if (mapTitleInput) mapTitleInput.value = data.title || 'Meu Mapa';
-                    if (mapTitleTopInput) mapTitleTopInput.value = data.title || 'Meu Mapa';
-                    centerOnNode('node-root');
-                    render();
-                    modal.classList.add('hidden');
-                    showToast('Mapa carregado!');
-                };
-                const actionsDiv = document.createElement('div');
-                actionsDiv.className = 'saved-map-actions';
-                const openBtn = document.createElement('button');
-                openBtn.textContent = 'Abrir'; openBtn.className = 'btn btn-primary';
-                openBtn.onclick = titleSpan.onclick;
-                const renameBtn = document.createElement('button');
-                renameBtn.textContent = '✏️ Renomear'; renameBtn.className = 'btn btn-outline';
-                renameBtn.onclick = async (e) => {
-                    e.stopPropagation();
-                    const novoNome = prompt('Novo nome para o mapa:', data.title || '');
-                    if (novoNome && novoNome.trim()) {
-                        try { await db.collection('maps').doc(mapId).update({title: novoNome.trim()}); showToast('Mapa renomeado!'); await loadSavedMaps(); }
-                        catch (err) { showToast('Erro ao renomear: ' + err.message); }
-                    }
-                };
-                const deleteBtn = document.createElement('button');
-                deleteBtn.textContent = '🗑️ Excluir'; deleteBtn.className = 'btn btn-outline danger';
-                deleteBtn.onclick = async (e) => {
-                    e.stopPropagation();
-                    if (confirm(`Deseja excluir o mapa "${data.title || 'Sem título'}"?`)) {
-                        try { await db.collection('maps').doc(mapId).delete(); if (currentLoadedMapId === mapId) currentLoadedMapId = null; showToast('Mapa excluído!'); await loadSavedMaps(); }
-                        catch (err) { showToast('Erro ao excluir: ' + err.message); }
-                    }
-                };
-                actionsDiv.append(openBtn, renameBtn, deleteBtn);
-                const folderTag = document.createElement('small');
-                folderTag.className = 'saved-map-folder-tag';
-                folderTag.textContent = `📁 ${data.folder || 'Geral'}`;
-                item.append(titleSpan, folderTag, actionsDiv);
-                listContainer.appendChild(item);
-            });
-            if (!visibleCount) {
-                listContainer.innerHTML = `<p class="empty-maps-message">${mapsSnapshot.empty ? 'Você ainda não tem mapas salvos. Crie uma pasta e salve um mapa nela.' : 'Esta pasta ainda não tem mapas. Selecione outra pasta ou salve um mapa aqui.'}</p>`;
-            }
+            renderSavedMaps();
         } catch (err) {
             console.error('Erro ao carregar pastas/mapas:', err);
             listContainer.innerHTML = '<p class="empty-maps-message error">Não foi possível carregar. Confira sua conexão e as regras do Firestore.</p>';
@@ -693,37 +652,127 @@ function initMyMapsModal() {
         }
     }
 
+    function renderSavedMaps() {
+        const query = (searchInput.value || '').trim().toLocaleLowerCase('pt-BR');
+        const sort = sortSelect.value;
+        let maps = cachedMaps.filter(m => {
+            const inFolder = folderFilter.value === 'all' || (m.folder || 'Geral') === folderFilter.value;
+            const matches = (m.title || 'Sem título').toLocaleLowerCase('pt-BR').includes(query);
+            return inFolder && matches && (!favoritesOnly.checked || m.favorite === true);
+        });
+        const millis = value => value?.toMillis ? value.toMillis() : (value?.seconds ? value.seconds*1000 : (value ? new Date(value).getTime() : 0));
+        maps.sort((a,b) => {
+            if (sort.startsWith('name')) return sort.endsWith('asc') ? (a.title||'').localeCompare(b.title||'', 'pt-BR') : (b.title||'').localeCompare(a.title||'', 'pt-BR');
+            const key = sort.startsWith('created') ? 'createdAt' : 'updatedAt';
+            const diff = millis(a[key]) - millis(b[key]);
+            return sort.endsWith('asc') ? diff : -diff;
+        });
+        listContainer.innerHTML = '';
+        if (!maps.length) {
+            listContainer.innerHTML = `<p class="empty-maps-message">${query ? 'Nenhum mapa corresponde à pesquisa.' : favoritesOnly.checked ? 'Você ainda não favoritou nenhum mapa.' : 'Nenhum mapa nesta pasta.'}</p>`;
+            return;
+        }
+        maps.forEach(data => {
+            const mapId = data.id;
+            const item = document.createElement('div'); item.className = 'saved-map-item';
+            const main = document.createElement('div'); main.className = 'saved-map-main';
+            const title = document.createElement('button'); title.type='button'; title.className='saved-map-title'; title.textContent=data.title||'Sem título';
+            title.onclick = () => {
+                nodes = data.nodes || nodes; currentLoadedMapId = mapId; currentFolder = data.folder || 'Geral';
+                const select = document.getElementById('saveFolderSelect');
+                if (select && [...select.options].some(o=>o.value===currentFolder)) select.value=currentFolder;
+                if (mapTitleInput) mapTitleInput.value=data.title||'Meu Mapa';
+                if (mapTitleTopInput) mapTitleTopInput.value=data.title||'Meu Mapa';
+                centerOnNode('node-root'); render(); modal.classList.add('hidden'); showToast('Mapa carregado!');
+            };
+            const folderTag=document.createElement('small'); folderTag.className='saved-map-folder-tag'; folderTag.textContent='📁 '+(data.folder||'Geral').replaceAll('/',' › ');
+            main.append(title,folderTag);
+            const actions=document.createElement('div'); actions.className='saved-map-actions';
+            const favorite=document.createElement('button'); favorite.type='button'; favorite.className='btn btn-outline favorite-btn'+(data.favorite?' is-favorite':''); favorite.textContent=data.favorite?'★ Favorito':'☆ Favoritar'; favorite.title='Alternar favorito';
+            favorite.onclick=async()=>{try{await db.collection('maps').doc(mapId).update({favorite:!data.favorite});data.favorite=!data.favorite;renderSavedMaps();}catch(e){showToast('Erro ao favoritar: '+e.message);}};
+            const move=document.createElement('select'); move.className='map-move-select'; move.title='Mover para outra pasta';
+            [...new Set(['Geral',...cachedFolders.map(f=>f.path),...cachedMaps.map(m=>m.folder||'Geral')])].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(path=>{const o=document.createElement('option');o.value=path;o.textContent='Mover: '+path.replaceAll('/',' › ');move.appendChild(o);});
+            move.value=data.folder||'Geral';
+            move.onchange=async()=>{try{await db.collection('maps').doc(mapId).update({folder:move.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});data.folder=move.value;showToast('Mapa movido para '+move.value);await loadSavedMaps();}catch(e){showToast('Erro ao mover mapa: '+e.message);}};
+            const rename=document.createElement('button');rename.type='button';rename.className='btn btn-outline';rename.textContent='✏️ Renomear';
+            rename.onclick=async()=>{const name=prompt('Novo nome para o mapa:',data.title||'');if(name&&name.trim()){try{await db.collection('maps').doc(mapId).update({title:name.trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});showToast('Mapa renomeado!');await loadSavedMaps();}catch(e){showToast('Erro ao renomear: '+e.message);}}};
+            const open=document.createElement('button');open.type='button';open.className='btn btn-primary';open.textContent='Abrir';open.onclick=title.onclick;
+            const del=document.createElement('button');del.type='button';del.className='btn btn-outline danger';del.textContent='🗑️';del.title='Excluir mapa';
+            del.onclick=async()=>{if(confirm(`Deseja excluir o mapa "${data.title||'Sem título'}"?`)){try{await db.collection('maps').doc(mapId).delete();if(currentLoadedMapId===mapId)currentLoadedMapId=null;showToast('Mapa excluído!');await loadSavedMaps();}catch(e){showToast('Erro ao excluir: '+e.message);}}};
+            actions.append(favorite,move,open,rename,del); item.append(main,actions); listContainer.appendChild(item);
+        });
+    }
+
     createBtn.onclick = () => {
         if (!auth.currentUser) { showToast('Faça login para criar pastas.'); document.getElementById('authModal').classList.remove('hidden'); return; }
+        const base = folderFilter.value !== 'all' ? folderFilter.value : 'Geral';
         showCreateRow(true);
+        folderNameInput.placeholder = base === 'Geral' ? 'Nome da nova pasta' : `Subpasta dentro de ${base.replaceAll('/',' › ')}`;
+        createRow.dataset.parent = base;
     };
     cancelFolderBtn.onclick = () => showCreateRow(false);
     confirmFolderBtn.onclick = async () => {
-        const user = auth.currentUser;
-        const name = folderNameInput.value.trim().replace(/\s+/g, ' ');
-        if (!user) { showToast('Faça login para criar pastas.'); return; }
-        if (!name) { showToast('Digite um nome para a pasta.'); folderNameInput.focus(); return; }
-        if (name.toLowerCase() === 'geral') { showToast('A pasta Geral já existe. Escolha outro nome.'); return; }
-        confirmFolderBtn.disabled = true;
-        try {
-            const existing = await db.collection('folders').where('owner', '==', user.uid).get();
-            const duplicate = existing.docs.some(doc => (doc.data().name || '').toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'));
-            if (duplicate) { showToast('Já existe uma pasta com esse nome.'); return; }
-            await db.collection('folders').add({ owner: user.uid, name, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-            currentFolder = name;
-            showCreateRow(false);
-            showToast('Pasta criada e salva na sua conta!');
-            await loadSavedMaps(name);
-        } catch (err) {
-            console.error('Erro ao criar pasta:', err);
-            showToast('Não foi possível criar a pasta: ' + err.message);
-        } finally { confirmFolderBtn.disabled = false; }
+        const user=auth.currentUser, name=folderNameInput.value.trim().replace(/\s+/g,' '), parent=createRow.dataset.parent||'Geral';
+        if(!user){showToast('Faça login para criar pastas.');return;}
+        if(!name){showToast('Digite um nome para a pasta.');folderNameInput.focus();return;}
+        if(name.includes('/')){showToast('Use um nome sem barras.');return;}
+        const path=parent==='Geral'?name:`${parent}/${name}`;
+        if(path.toLocaleLowerCase('pt-BR')==='geral'){showToast('A pasta Geral já existe.');return;}
+        confirmFolderBtn.disabled=true;
+        try{
+            if(cachedFolders.some(f=>f.path.toLocaleLowerCase('pt-BR')===path.toLocaleLowerCase('pt-BR'))){showToast('Já existe uma pasta com esse nome neste local.');return;}
+            await db.collection('folders').add({owner:user.uid,name:path,path,parent,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+            currentFolder=path;showCreateRow(false);showToast(parent==='Geral'?'Pasta criada!':'Subpasta criada!');await loadSavedMaps(path);
+        }catch(e){showToast('Não foi possível criar a pasta: '+e.message);}finally{confirmFolderBtn.disabled=false;}
     };
-    folderNameInput.onkeydown = (e) => { if (e.key === 'Enter') confirmFolderBtn.click(); if (e.key === 'Escape') showCreateRow(false); };
-    folderFilter.onchange = () => loadSavedMaps(folderFilter.value);
-    if (saveFolderSelect) saveFolderSelect.onchange = () => { currentFolder = saveFolderSelect.value || 'Geral'; showToast(`Os próximos salvamentos irão para: ${currentFolder}`); };
-    btn.onclick = async () => { modal.classList.remove('hidden'); await loadSavedMaps(); };
-    closeBtn.onclick = () => modal.classList.add('hidden');
+    renameFolderBtn.onclick=async()=>{
+        const old=folderFilter.value;if(old==='all'||old==='Geral'){showToast('Selecione uma pasta para renomear.');return;}
+        const next=prompt('Novo nome para a pasta:',old.split('/').pop());if(!next||!next.trim())return;
+        const newName=next.trim().replace(/\s+/g,' ');if(newName.includes('/')){showToast('Use um nome sem barras.');return;}
+        const parent=folderParent(old), updated=parent==='Geral'?newName:`${parent}/${newName}`;
+        if(cachedFolders.some(f=>f.path.toLowerCase()===updated.toLowerCase()&&f.path!==old)){showToast('Já existe uma pasta com esse nome.');return;}
+        try{
+            const batch=db.batch();
+            cachedFolders.filter(f=>f.path===old||f.path.startsWith(old+'/')).forEach(f=>{const suffix=f.path.slice(old.length);batch.update(db.collection('folders').doc(f.id),{name:updated+suffix,path:updated+suffix,parent:folderParent(updated+suffix)});});
+            cachedMaps.filter(m=>m.folder===old||String(m.folder||'').startsWith(old+'/')).forEach(m=>batch.update(db.collection('maps').doc(m.id),{folder:updated+String(m.folder||'').slice(old.length)}));
+            await batch.commit();showToast('Pasta renomeada!');await loadSavedMaps(updated);
+        }catch(e){showToast('Erro ao renomear pasta: '+e.message);}
+    };
+    deleteFolderBtn.onclick=async()=>{
+        const path=folderFilter.value;if(path==='all'||path==='Geral'){showToast('Selecione uma pasta para excluir.');return;}
+        if(!confirm(`Excluir a pasta "${path}"? Os mapas serão movidos para a pasta superior e subpastas serão reorganizadas.`))return;
+        const parent=folderParent(path);
+        try{
+            const batch=db.batch();
+            cachedFolders.filter(f=>f.path===path||f.path.startsWith(path+'/')).forEach(f=>batch.delete(db.collection('folders').doc(f.id)));
+            cachedMaps.filter(m=>m.folder===path||String(m.folder||'').startsWith(path+'/')).forEach(m=>{const suffix=String(m.folder||'').slice(path.length);const destination=suffix?(parent==='Geral'?suffix.slice(1):parent+suffix):parent;batch.update(db.collection('maps').doc(m.id),{folder:destination});});
+            await batch.commit();showToast('Pasta excluída. Mapas preservados.');await loadSavedMaps(parent);
+        }catch(e){showToast('Erro ao excluir pasta: '+e.message);}
+    };
+    folderNameInput.onkeydown=e=>{if(e.key==='Enter')confirmFolderBtn.click();if(e.key==='Escape')showCreateRow(false);};
+    folderFilter.onchange=()=>loadSavedMaps(folderFilter.value);
+    searchInput.oninput=renderSavedMaps;sortSelect.onchange=renderSavedMaps;favoritesOnly.onchange=renderSavedMaps;
+    btn.onclick=async()=>{modal.classList.remove('hidden');await loadSavedMaps();};
+    closeBtn.onclick=()=>modal.classList.add('hidden');
+}
+
+
+function initPresentationControls() {
+    const overlay=document.getElementById('presentationOverlay'), content=document.getElementById('presentationContent'), counter=document.getElementById('presentationCounter');
+    let slides=[], index=0;
+    const paint=()=>{if(!slides.length)return;const n=slides[index];content.innerHTML='';const card=document.createElement('div');card.className='presentation-slide-node';card.style.borderColor=n.color||'#FF5E00';const heading=document.createElement('h2');heading.textContent=String(n.text||'').replace(/<[^>]*>/g,' ').trim();card.appendChild(heading);if(n.notes){const note=document.createElement('p');note.textContent=n.notes;card.appendChild(note);}content.appendChild(card);counter.textContent=`${index+1} / ${slides.length}`;document.getElementById('presentationPrev').disabled=index===0;document.getElementById('presentationNext').textContent=index===slides.length-1?'Concluir ✓':'Próximo →';};
+    const close=()=>{overlay.classList.add('hidden');document.body.classList.remove('presentation-active');};
+    document.getElementById('btnPresentation').onclick=()=>{slides=[...nodes].sort((a,b)=>a.id==='node-root'?-1:b.id==='node-root'?1:(a.y-b.y||a.x-b.x));if(!slides.length)return;index=0;overlay.classList.remove('hidden');document.body.classList.add('presentation-active');paint();};
+    document.getElementById('presentationClose').onclick=close;
+    document.getElementById('presentationPrev').onclick=()=>{index=Math.max(0,index-1);paint();};
+    document.getElementById('presentationNext').onclick=()=>{if(index<slides.length-1){index++;paint();}else close();};
+    document.addEventListener('keydown',e=>{if(overlay.classList.contains('hidden'))return;if(e.key==='Escape')close();if(e.key==='ArrowRight'){index=Math.min(slides.length-1,index+1);paint();}if(e.key==='ArrowLeft'){index=Math.max(0,index-1);paint();}});
+    document.getElementById('btnFullscreen').onclick=async()=>{
+        const target=document.getElementById('canvasWrapper');
+        try{if(!document.fullscreenElement){await target.requestFullscreen();}else{await document.exitFullscreen();}}
+        catch(e){target.classList.toggle('canvas-fullscreen-fallback');showToast('Tela cheia alternada.');}
+    };
+    document.addEventListener('fullscreenchange',()=>{const b=document.getElementById('btnFullscreen');if(b)b.textContent=document.fullscreenElement?'⤢ Sair da tela cheia':'⛶ Tela cheia';});
 }
 
 async function loadMapFromURL() {

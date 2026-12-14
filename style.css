@@ -473,3 +473,14 @@ body.light-theme .fmt-btn, body.light-theme .stepper-group { color:#172033; }
 .extra-tools { margin-top:0; }
 .edit-advanced-card { max-height:90vh; overflow-y:auto; }
 @media(max-width:900px){ .topbar{height:auto;min-height:64px;align-items:flex-start;gap:8px;flex-direction:column;padding:10px}.top-actions{flex-wrap:wrap}.canvas-wrapper{height:calc(100vh - 120px)}.ai-prompt-container{top:120px}.bottom-controls{bottom:10px;left:10px;right:10px}.shortcuts-hint{display:none} }
+
+/* Correção do gerenciamento de pastas */
+.folder-create-row { display:flex; gap:8px; margin:8px 0 4px; align-items:center; flex-wrap:wrap; }
+.folder-create-row input { flex:1; min-width:150px; padding:9px 11px; border:1px solid var(--gm-border); border-radius:8px; background:var(--gm-dark); color:var(--gm-text); }
+.folder-create-row button:disabled { opacity:.55; cursor:wait; }
+.saved-map-item { display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--gm-dark); padding:10px 14px; border-radius:8px; border:1px solid var(--gm-border); }
+.saved-map-title { color:var(--gm-text); font-weight:600; cursor:pointer; flex:1; overflow-wrap:anywhere; }
+.saved-map-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.empty-maps-message { color:var(--gm-muted); text-align:center; padding:20px; }
+.empty-maps-message.error { color:#ef4444; }
+@media (max-width:520px) { .saved-map-item { align-items:flex-start; flex-direction:column; } .saved-map-actions { width:100%; } }

@@ -75,11 +75,36 @@ function showToast(msg) {
     setTimeout(() => toastEl.classList.add('hidden'), 3000);
 }
 
+// Arrasta somente a curva da conexão, sem iniciar o pan do quadro.
+function startConnectionDrag(ev, node, initialOx, initialOy) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    isPanning = false;
+    draggingNodeId = null;
+    const startClientX = ev.clientX;
+    const startClientY = ev.clientY;
+    const startOx = initialOx || 0;
+    const startOy = initialOy || 0;
+    const move = e => {
+        node.lineOffsetX = startOx + (e.clientX - startClientX) / scale;
+        node.lineOffsetY = startOy + (e.clientY - startClientY) / scale;
+        render();
+    };
+    const up = () => {
+        window.removeEventListener('mousemove', move);
+        window.removeEventListener('mouseup', up);
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+}
+
 // Renderização Geral do Mapa
 function render() {
     if (!nodesLayer || !connectionsLayer) return;
     nodesLayer.innerHTML = '';
     connectionsLayer.innerHTML = '';
+    // O SVG não captura o arraste do fundo; somente linhas e alças recebem eventos.
+    connectionsLayer.style.pointerEvents = 'none';
 
     // 1. Cria os elementos dos nós primeiro para medir a altura real de cada um
     const nodeElements = {};
@@ -162,10 +187,13 @@ function render() {
                 line.setAttribute('stroke', node.color || '#334155');
                 line.setAttribute('stroke-width', '3.5');
                 line.setAttribute('fill', 'none');
+                line.style.pointerEvents = 'stroke';
+                line.style.cursor = 'grab';
+                line.addEventListener('mousedown', ev => startConnectionDrag(ev, node, ox, oy));
                 connectionsLayer.appendChild(line);
                 const handle=document.createElementNS('http://www.w3.org/2000/svg','circle');
                 handle.setAttribute('class','connection-handle'); handle.setAttribute('cx',(x1+x2)/2+ox); handle.setAttribute('cy',(y1+y2)/2+oy); handle.setAttribute('r','7'); handle.setAttribute('fill','#FFA726'); handle.setAttribute('stroke','#fff'); handle.setAttribute('stroke-width','2'); handle.style.pointerEvents='all'; handle.style.cursor='move';
-                handle.addEventListener('mousedown',ev=>{ev.stopPropagation(); ev.preventDefault(); const sx=ev.clientX, sy=ev.clientY, startOx=ox, startOy=oy; const move=e=>{node.lineOffsetX=startOx+(e.clientX-sx)/scale;node.lineOffsetY=startOy+(e.clientY-sy)/scale;render();}; const up=()=>{window.removeEventListener('mousemove',move);window.removeEventListener('mouseup',up);}; window.addEventListener('mousemove',move);window.addEventListener('mouseup',up);});
+                handle.addEventListener('mousedown', ev => startConnectionDrag(ev, node, ox, oy));
                 connectionsLayer.appendChild(handle);
             }
         } else {
@@ -505,7 +533,7 @@ function initToolbarActions() {
             const cloudNodes = await uploadNodeAttachments(user.uid, targetMapId);
             await db.collection('maps').doc(targetMapId).set({
                 title: currentTitle,
-                folder: currentFolder || 'Geral',
+                folder: (document.getElementById('saveFolderSelect')?.value || currentFolder || 'Geral'),
                 nodes: cloudNodes,
                 owner: user.uid,
                 updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -548,6 +576,7 @@ function initMyMapsModal() {
     const closeBtn = document.getElementById('closeMyMapsModal');
     const listContainer = document.getElementById('savedMapsList');
     const folderFilter = document.getElementById('folderFilter');
+    const saveFolderSelect = document.getElementById('saveFolderSelect');
     const createBtn = document.getElementById('btnCreateFolder');
     const createRow = document.getElementById('folderCreateRow');
     const folderNameInput = document.getElementById('folderNameInput');
@@ -578,15 +607,25 @@ function initMyMapsModal() {
             mapsSnapshot.forEach(doc => folderNames.add(doc.data().folder || 'Geral'));
 
             const selected = preferredFolder || folderFilter.value || 'all';
+            const sortedFolders = [...folderNames].sort((a,b) => a.localeCompare(b, 'pt-BR'));
             folderFilter.innerHTML = '<option value="all">Todas as pastas</option>';
-            [...folderNames].sort((a,b) => a.localeCompare(b, 'pt-BR')).forEach(name => {
-                const option = document.createElement('option');
-                option.value = name;
-                option.textContent = name;
-                folderFilter.appendChild(option);
+            if (saveFolderSelect) saveFolderSelect.innerHTML = '';
+            sortedFolders.forEach(name => {
+                const filterOption = document.createElement('option');
+                filterOption.value = name;
+                filterOption.textContent = name;
+                folderFilter.appendChild(filterOption);
+                if (saveFolderSelect) {
+                    const saveOption = document.createElement('option');
+                    saveOption.value = name;
+                    saveOption.textContent = name;
+                    saveFolderSelect.appendChild(saveOption);
+                }
             });
-            folderFilter.value = [...folderNames].includes(selected) ? selected : 'all';
-            currentFolder = folderFilter.value === 'all' ? 'Geral' : folderFilter.value;
+            folderFilter.value = sortedFolders.includes(selected) ? selected : 'all';
+            const chosenSaveFolder = sortedFolders.includes(currentFolder) ? currentFolder : 'Geral';
+            if (saveFolderSelect) saveFolderSelect.value = sortedFolders.includes(selected) && selected !== 'all' ? selected : chosenSaveFolder;
+            currentFolder = saveFolderSelect?.value || (folderFilter.value === 'all' ? 'Geral' : folderFilter.value);
 
             listContainer.innerHTML = '';
             let visibleCount = 0;
@@ -604,6 +643,8 @@ function initMyMapsModal() {
                     nodes = data.nodes || nodes;
                     currentLoadedMapId = mapId;
                     currentFolder = data.folder || 'Geral';
+                    const saveFolderSelect = document.getElementById('saveFolderSelect');
+                    if (saveFolderSelect) saveFolderSelect.value = currentFolder;
                     if (mapTitleInput) mapTitleInput.value = data.title || 'Meu Mapa';
                     if (mapTitleTopInput) mapTitleTopInput.value = data.title || 'Meu Mapa';
                     centerOnNode('node-root');
@@ -636,7 +677,10 @@ function initMyMapsModal() {
                     }
                 };
                 actionsDiv.append(openBtn, renameBtn, deleteBtn);
-                item.append(titleSpan, actionsDiv);
+                const folderTag = document.createElement('small');
+                folderTag.className = 'saved-map-folder-tag';
+                folderTag.textContent = `📁 ${data.folder || 'Geral'}`;
+                item.append(titleSpan, folderTag, actionsDiv);
                 listContainer.appendChild(item);
             });
             if (!visibleCount) {
@@ -677,6 +721,7 @@ function initMyMapsModal() {
     };
     folderNameInput.onkeydown = (e) => { if (e.key === 'Enter') confirmFolderBtn.click(); if (e.key === 'Escape') showCreateRow(false); };
     folderFilter.onchange = () => loadSavedMaps(folderFilter.value);
+    if (saveFolderSelect) saveFolderSelect.onchange = () => { currentFolder = saveFolderSelect.value || 'Geral'; showToast(`Os próximos salvamentos irão para: ${currentFolder}`); };
     btn.onclick = async () => { modal.classList.remove('hidden'); await loadSavedMaps(); };
     closeBtn.onclick = () => modal.classList.add('hidden');
 }
@@ -1054,6 +1099,16 @@ function initAuth() {
             btnLoginModal.classList.add('hidden');
             btnLogout.classList.remove('hidden');
             btnLogout.textContent = `🚪 Sair (${user.email.split('@')[0]})`;
+            const folderSelect = document.getElementById('saveFolderSelect');
+            if (folderSelect && typeof db !== 'undefined') {
+                db.collection('folders').where('owner', '==', user.uid).get().then(snapshot => {
+                    const names = ['Geral', ...snapshot.docs.map(d => d.data().name).filter(Boolean)];
+                    const unique = [...new Set(names)].sort((a,b) => a.localeCompare(b, 'pt-BR'));
+                    folderSelect.innerHTML = '';
+                    unique.forEach(name => { const option = document.createElement('option'); option.value = name; option.textContent = name; folderSelect.appendChild(option); });
+                    folderSelect.value = unique.includes(currentFolder) ? currentFolder : 'Geral';
+                }).catch(err => console.warn('Não foi possível carregar pastas:', err));
+            }
         } else {
             btnLoginModal.classList.remove('hidden');
             btnLogout.classList.add('hidden');

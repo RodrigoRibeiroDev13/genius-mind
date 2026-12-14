@@ -53,6 +53,8 @@
       <button class="btn btn-ghost" id="btnNewMap" title="Criar novo mapa limpo">+ Novo</button>
       <button class="btn btn-ghost" id="btnMyMaps" title="Meus Mapas salvos na nuvem">📂 Meus Mapas</button>
       <button class="btn btn-ghost" id="btnTheme" title="Alternar tema">☀️ Tema</button>
+      <button class="btn btn-ghost" id="btnPresentation" title="Modo apresentação">▶️ Apresentar</button>
+      <button class="btn btn-ghost" id="btnFullscreen" title="Tela cheia">⛶ Tela cheia</button>
       <button class="btn btn-ghost" id="btnAutoLayout" title="Organizar nós automaticamente">⚡ Auto-Organizar</button>
       <label class="save-folder-control" for="saveFolderSelect">📂 Salvar em:</label>
       <select id="saveFolderSelect" class="save-folder-select" title="Escolha a pasta onde o mapa será salvo"><option value="Geral">Geral</option></select>
@@ -106,12 +108,114 @@
     <button class="tool-btn" id="btnAddChild" title="Adicionar sub-tópico">+ Filho</button>
     <button class="tool-btn" id="btnAddSibling" title="Adicionar tópico irmão">+ Irmão</button>
     <div class="divider"></div>
-    <div class="color-swatches">
-      <button class="swatch" data-color="#FF5E00" style="background:#FF5E00"></button>
-      <button class="swatch" data-color="#FACC15" style="background:#FACC15"></button>
-      <button class="swatch" data-color="#38BDF8" style="background:#38BDF8"></button>
-      <button class="swatch" data-color="#4ADE80" style="background:#4ADE80"></button>
-      <button class="swatch" data-color="#A855F7" style="background:#A855F7"></button>
+        <div class="color-swatches" aria-label="Paleta de cores">
+      <button class="swatch" data-color="#FF5E00" style="background:#FF5E00" aria-label="Cor #FF5E00" title="#FF5E00"></button>
+      <button class="swatch" data-color="#FACC15" style="background:#FACC15" aria-label="Cor #FACC15" title="#FACC15"></button>
+      <button class="swatch" data-color="#38BDF8" style="background:#38BDF8" aria-label="Cor #38BDF8" title="#38BDF8"></button>
+      <button class="swatch" data-color="#4ADE80" style="background:#4ADE80" aria-label="Cor #4ADE80" title="#4ADE80"></button>
+      <button class="swatch" data-color="#A855F7" style="background:#A855F7" aria-label="Cor #A855F7" title="#A855F7"></button>
+      <button class="swatch" data-color="#EF4444" style="background:#EF4444" aria-label="Cor #EF4444" title="#EF4444"></button>
+      <button class="swatch" data-color="#EC4899" style="background:#EC4899" aria-label="Cor #EC4899" title="#EC4899"></button>
+      <button class="swatch" data-color="#14B8A6" style="background:#14B8A6" aria-label="Cor #14B8A6" title="#14B8A6"></button>
+      <button class="swatch" data-color="#0EA5E9" style="background:#0EA5E9" aria-label="Cor #0EA5E9" title="#0EA5E9"></button>
+      <button class="swatch" data-color="#6366F1" style="background:#6366F1" aria-label="Cor #6366F1" title="#6366F1"></button>
+      <button class="swatch" data-color="#8B5CF6" style="background:#8B5CF6" aria-label="Cor #8B5CF6" title="#8B5CF6"></button>
+      <button class="swatch" data-color="#D946EF" style="background:#D946EF" aria-label="Cor #D946EF" title="#D946EF"></button>
+      <button class="swatch" data-color="#F97316" style="background:#F97316" aria-label="Cor #F97316" title="#F97316"></button>
+      <button class="swatch" data-color="#84CC16" style="background:#84CC16" aria-label="Cor #84CC16" title="#84CC16"></button>
+      <button class="swatch" data-color="#22C55E" style="background:#22C55E" aria-label="Cor #22C55E" title="#22C55E"></button>
+      <button class="swatch" data-color="#06B6D4" style="background:#06B6D4" aria-label="Cor #06B6D4" title="#06B6D4"></button>
+      <button class="swatch" data-color="#64748B" style="background:#64748B" aria-label="Cor #64748B" title="#64748B"></button>
+      <button class="swatch" data-color="#94A3B8" style="background:#94A3B8" aria-label="Cor #94A3B8" title="#94A3B8"></button>
+      <button class="swatch" data-color="#1E293B" style="background:#1E293B" aria-label="Cor #1E293B" title="#1E293B"></button>
+      <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="Cor #FFFFFF" title="#FFFFFF"></button>
+      <button class="swatch" data-color="#FDE68A" style="background:#FDE68A" aria-label="Cor #FDE68A" title="#FDE68A"></button>
+      <button class="swatch" data-color="#FED7AA" style="background:#FED7AA" aria-label="Cor #FED7AA" title="#FED7AA"></button>
+      <button class="swatch" data-color="#FBCFE8" style="background:#FBCFE8" aria-label="Cor #FBCFE8" title="#FBCFE8"></button>
+      <button class="swatch" data-color="#C7D2FE" style="background:#C7D2FE" aria-label="Cor #C7D2FE" title="#C7D2FE"></button>
+      <button class="swatch" data-color="#BBF7D0" style="background:#BBF7D0" aria-label="Cor #BBF7D0" title="#BBF7D0"></button>
+      <button class="swatch" data-color="#A7F3D0" style="background:#A7F3D0" aria-label="Cor #A7F3D0" title="#A7F3D0"></button>
+      <button class="swatch" data-color="#BAE6FD" style="background:#BAE6FD" aria-label="Cor #BAE6FD" title="#BAE6FD"></button>
+      <button class="swatch" data-color="#DDD6FE" style="background:#DDD6FE" aria-label="Cor #DDD6FE" title="#DDD6FE"></button>
+      <button class="swatch" data-color="#E2E8F0" style="background:#E2E8F0" aria-label="Cor #E2E8F0" title="#E2E8F0"></button>
+      <button class="swatch" data-color="#334155" style="background:#334155" aria-label="Cor #334155" title="#334155"></button>
+      <button class="swatch" data-color="#FF3B30" style="background:#FF3B30" aria-label="Cor #FF3B30" title="#FF3B30"></button>
+      <button class="swatch" data-color="#FB923C" style="background:#FB923C" aria-label="Cor #FB923C" title="#FB923C"></button>
+      <button class="swatch" data-color="#FDBA74" style="background:#FDBA74" aria-label="Cor #FDBA74" title="#FDBA74"></button>
+      <button class="swatch" data-color="#C2410C" style="background:#C2410C" aria-label="Cor #C2410C" title="#C2410C"></button>
+      <button class="swatch" data-color="#9A3412" style="background:#9A3412" aria-label="Cor #9A3412" title="#9A3412"></button>
+      <button class="swatch" data-color="#7C2D12" style="background:#7C2D12" aria-label="Cor #7C2D12" title="#7C2D12"></button>
+      <button class="swatch" data-color="#FDE047" style="background:#FDE047" aria-label="Cor #FDE047" title="#FDE047"></button>
+      <button class="swatch" data-color="#FEF08A" style="background:#FEF08A" aria-label="Cor #FEF08A" title="#FEF08A"></button>
+      <button class="swatch" data-color="#EAB308" style="background:#EAB308" aria-label="Cor #EAB308" title="#EAB308"></button>
+      <button class="swatch" data-color="#CA8A04" style="background:#CA8A04" aria-label="Cor #CA8A04" title="#CA8A04"></button>
+      <button class="swatch" data-color="#854D0E" style="background:#854D0E" aria-label="Cor #854D0E" title="#854D0E"></button>
+      <button class="swatch" data-color="#713F12" style="background:#713F12" aria-label="Cor #713F12" title="#713F12"></button>
+      <button class="swatch" data-color="#FFF7CC" style="background:#FFF7CC" aria-label="Cor #FFF7CC" title="#FFF7CC"></button>
+      <button class="swatch" data-color="#A3E635" style="background:#A3E635" aria-label="Cor #A3E635" title="#A3E635"></button>
+      <button class="swatch" data-color="#BEF264" style="background:#BEF264" aria-label="Cor #BEF264" title="#BEF264"></button>
+      <button class="swatch" data-color="#4D7C0F" style="background:#4D7C0F" aria-label="Cor #4D7C0F" title="#4D7C0F"></button>
+      <button class="swatch" data-color="#3F6212" style="background:#3F6212" aria-label="Cor #3F6212" title="#3F6212"></button>
+      <button class="swatch" data-color="#365314" style="background:#365314" aria-label="Cor #365314" title="#365314"></button>
+      <button class="swatch" data-color="#86EFAC" style="background:#86EFAC" aria-label="Cor #86EFAC" title="#86EFAC"></button>
+      <button class="swatch" data-color="#166534" style="background:#166534" aria-label="Cor #166534" title="#166534"></button>
+      <button class="swatch" data-color="#14532D" style="background:#14532D" aria-label="Cor #14532D" title="#14532D"></button>
+      <button class="swatch" data-color="#2DD4BF" style="background:#2DD4BF" aria-label="Cor #2DD4BF" title="#2DD4BF"></button>
+      <button class="swatch" data-color="#5EEAD4" style="background:#5EEAD4" aria-label="Cor #5EEAD4" title="#5EEAD4"></button>
+      <button class="swatch" data-color="#99F6E4" style="background:#99F6E4" aria-label="Cor #99F6E4" title="#99F6E4"></button>
+      <button class="swatch" data-color="#0F766E" style="background:#0F766E" aria-label="Cor #0F766E" title="#0F766E"></button>
+      <button class="swatch" data-color="#115E59" style="background:#115E59" aria-label="Cor #115E59" title="#115E59"></button>
+      <button class="swatch" data-color="#22D3EE" style="background:#22D3EE" aria-label="Cor #22D3EE" title="#22D3EE"></button>
+      <button class="swatch" data-color="#67E8F9" style="background:#67E8F9" aria-label="Cor #67E8F9" title="#67E8F9"></button>
+      <button class="swatch" data-color="#A5F3FC" style="background:#A5F3FC" aria-label="Cor #A5F3FC" title="#A5F3FC"></button>
+      <button class="swatch" data-color="#155E75" style="background:#155E75" aria-label="Cor #155E75" title="#155E75"></button>
+      <button class="swatch" data-color="#164E63" style="background:#164E63" aria-label="Cor #164E63" title="#164E63"></button>
+      <button class="swatch" data-color="#7DD3FC" style="background:#7DD3FC" aria-label="Cor #7DD3FC" title="#7DD3FC"></button>
+      <button class="swatch" data-color="#0369A1" style="background:#0369A1" aria-label="Cor #0369A1" title="#0369A1"></button>
+      <button class="swatch" data-color="#075985" style="background:#075985" aria-label="Cor #075985" title="#075985"></button>
+      <button class="swatch" data-color="#1D4ED8" style="background:#1D4ED8" aria-label="Cor #1D4ED8" title="#1D4ED8"></button>
+      <button class="swatch" data-color="#3B82F6" style="background:#3B82F6" aria-label="Cor #3B82F6" title="#3B82F6"></button>
+      <button class="swatch" data-color="#60A5FA" style="background:#60A5FA" aria-label="Cor #60A5FA" title="#60A5FA"></button>
+      <button class="swatch" data-color="#93C5FD" style="background:#93C5FD" aria-label="Cor #93C5FD" title="#93C5FD"></button>
+      <button class="swatch" data-color="#BFDBFE" style="background:#BFDBFE" aria-label="Cor #BFDBFE" title="#BFDBFE"></button>
+      <button class="swatch" data-color="#1E40AF" style="background:#1E40AF" aria-label="Cor #1E40AF" title="#1E40AF"></button>
+      <button class="swatch" data-color="#1E3A8A" style="background:#1E3A8A" aria-label="Cor #1E3A8A" title="#1E3A8A"></button>
+      <button class="swatch" data-color="#818CF8" style="background:#818CF8" aria-label="Cor #818CF8" title="#818CF8"></button>
+      <button class="swatch" data-color="#A5B4FC" style="background:#A5B4FC" aria-label="Cor #A5B4FC" title="#A5B4FC"></button>
+      <button class="swatch" data-color="#4338CA" style="background:#4338CA" aria-label="Cor #4338CA" title="#4338CA"></button>
+      <button class="swatch" data-color="#312E81" style="background:#312E81" aria-label="Cor #312E81" title="#312E81"></button>
+      <button class="swatch" data-color="#A78BFA" style="background:#A78BFA" aria-label="Cor #A78BFA" title="#A78BFA"></button>
+      <button class="swatch" data-color="#C4B5FD" style="background:#C4B5FD" aria-label="Cor #C4B5FD" title="#C4B5FD"></button>
+      <button class="swatch" data-color="#6D28D9" style="background:#6D28D9" aria-label="Cor #6D28D9" title="#6D28D9"></button>
+      <button class="swatch" data-color="#5B21B6" style="background:#5B21B6" aria-label="Cor #5B21B6" title="#5B21B6"></button>
+      <button class="swatch" data-color="#E879F9" style="background:#E879F9" aria-label="Cor #E879F9" title="#E879F9"></button>
+      <button class="swatch" data-color="#F0ABFC" style="background:#F0ABFC" aria-label="Cor #F0ABFC" title="#F0ABFC"></button>
+      <button class="swatch" data-color="#F5D0FE" style="background:#F5D0FE" aria-label="Cor #F5D0FE" title="#F5D0FE"></button>
+      <button class="swatch" data-color="#A21CAF" style="background:#A21CAF" aria-label="Cor #A21CAF" title="#A21CAF"></button>
+      <button class="swatch" data-color="#86198F" style="background:#86198F" aria-label="Cor #86198F" title="#86198F"></button>
+      <button class="swatch" data-color="#F472B6" style="background:#F472B6" aria-label="Cor #F472B6" title="#F472B6"></button>
+      <button class="swatch" data-color="#F9A8D4" style="background:#F9A8D4" aria-label="Cor #F9A8D4" title="#F9A8D4"></button>
+      <button class="swatch" data-color="#BE185D" style="background:#BE185D" aria-label="Cor #BE185D" title="#BE185D"></button>
+      <button class="swatch" data-color="#9D174D" style="background:#9D174D" aria-label="Cor #9D174D" title="#9D174D"></button>
+      <button class="swatch" data-color="#F87171" style="background:#F87171" aria-label="Cor #F87171" title="#F87171"></button>
+      <button class="swatch" data-color="#FCA5A5" style="background:#FCA5A5" aria-label="Cor #FCA5A5" title="#FCA5A5"></button>
+      <button class="swatch" data-color="#FECACA" style="background:#FECACA" aria-label="Cor #FECACA" title="#FECACA"></button>
+      <button class="swatch" data-color="#B91C1C" style="background:#B91C1C" aria-label="Cor #B91C1C" title="#B91C1C"></button>
+      <button class="swatch" data-color="#991B1B" style="background:#991B1B" aria-label="Cor #991B1B" title="#991B1B"></button>
+      <button class="swatch" data-color="#7F1D1D" style="background:#7F1D1D" aria-label="Cor #7F1D1D" title="#7F1D1D"></button>
+      <button class="swatch" data-color="#CBD5E1" style="background:#CBD5E1" aria-label="Cor #CBD5E1" title="#CBD5E1"></button>
+      <button class="swatch" data-color="#475569" style="background:#475569" aria-label="Cor #475569" title="#475569"></button>
+      <button class="swatch" data-color="#0F172A" style="background:#0F172A" aria-label="Cor #0F172A" title="#0F172A"></button>
+      <button class="swatch" data-color="#F8FAFC" style="background:#F8FAFC" aria-label="Cor #F8FAFC" title="#F8FAFC"></button>
+      <button class="swatch" data-color="#F1F5F9" style="background:#F1F5F9" aria-label="Cor #F1F5F9" title="#F1F5F9"></button>
+      <button class="swatch" data-color="#E5E7EB" style="background:#E5E7EB" aria-label="Cor #E5E7EB" title="#E5E7EB"></button>
+      <button class="swatch" data-color="#D6D3D1" style="background:#D6D3D1" aria-label="Cor #D6D3D1" title="#D6D3D1"></button>
+      <button class="swatch" data-color="#A8A29E" style="background:#A8A29E" aria-label="Cor #A8A29E" title="#A8A29E"></button>
+      <button class="swatch" data-color="#78716C" style="background:#78716C" aria-label="Cor #78716C" title="#78716C"></button>
+      <button class="swatch" data-color="#57534E" style="background:#57534E" aria-label="Cor #57534E" title="#57534E"></button>
+      <button class="swatch" data-color="#292524" style="background:#292524" aria-label="Cor #292524" title="#292524"></button>
+      <button class="swatch" data-color="#000000" style="background:#000000" aria-label="Cor #000000" title="#000000"></button>
+      <label class="custom-color-wrap" title="Escolher qualquer cor">🎨<input type="color" id="customNodeColor" aria-label="Escolher cor personalizada" value="#FF5E00"></label>
     </div>
     <div class="divider"></div>
     <button class="tool-btn danger" id="btnDeleteNode" title="Excluir tópico">🗑️</button>
@@ -207,7 +311,14 @@
       </div>
       <div class="folder-actions">
         <button type="button" class="btn btn-outline" id="btnCreateFolder">＋ Nova pasta</button>
+        <button type="button" class="btn btn-outline" id="btnRenameFolder">✏️ Renomear pasta</button>
+        <button type="button" class="btn btn-outline danger" id="btnDeleteFolder">🗑️ Excluir pasta</button>
         <select id="folderFilter" class="folder-filter"><option value="all">Todas as pastas</option></select>
+      </div>
+      <div class="maps-tools">
+        <input type="search" id="mapSearchInput" placeholder="Pesquisar mapas pelo nome..." aria-label="Pesquisar mapas pelo nome">
+        <select id="mapSortSelect" aria-label="Ordenar mapas"><option value="updated-desc">Última edição (recentes)</option><option value="updated-asc">Última edição (antigos)</option><option value="name-asc">Nome (A–Z)</option><option value="name-desc">Nome (Z–A)</option><option value="created-desc">Data de criação (recentes)</option><option value="created-asc">Data de criação (antigos)</option></select>
+        <label class="favorite-filter"><input type="checkbox" id="favoritesOnly"> Somente favoritos</label>
       </div>
       <div class="folder-create-row hidden" id="folderCreateRow">
         <input type="text" id="folderNameInput" maxlength="40" placeholder="Nome da pasta" aria-label="Nome da nova pasta" />
@@ -218,6 +329,14 @@
         <p style="color: var(--gm-muted); text-align: center; padding: 20px;">Faça login para ver os seus mapas.</p>
       </div>
     </div>
+  </div>
+
+  <div class="presentation-overlay hidden" id="presentationOverlay" role="dialog" aria-modal="true" aria-label="Modo apresentação">
+    <button class="presentation-close" id="presentationClose" title="Sair da apresentação">✕</button>
+    <div class="presentation-counter" id="presentationCounter">1 / 1</div>
+    <div class="presentation-content" id="presentationContent"></div>
+    <div class="presentation-controls"><button class="btn btn-outline" id="presentationPrev">← Anterior</button><button class="btn btn-primary" id="presentationNext">Próximo →</button></div>
+    <p class="presentation-hint">Use ← e → para navegar · Esc para sair</p>
   </div>
 
   <div class="modal-backdrop hidden" id="shareModal">

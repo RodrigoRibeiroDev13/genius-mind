@@ -484,3 +484,93 @@ body.light-theme .fmt-btn, body.light-theme .stepper-group { color:#172033; }
 .empty-maps-message { color:var(--gm-muted); text-align:center; padding:20px; }
 .empty-maps-message.error { color:#ef4444; }
 @media (max-width:520px) { .saved-map-item { align-items:flex-start; flex-direction:column; } .saved-map-actions { width:100%; } }
+
+
+/* Seletor de destino do salvamento */
+.save-folder-control { color:var(--gm-muted); font-size:.78rem; font-weight:700; white-space:nowrap; align-self:center; }
+.save-folder-select { max-width:150px; min-width:105px; padding:8px 9px; border:1px solid var(--gm-border); border-radius:8px; background:var(--gm-card); color:var(--gm-text); font:inherit; font-size:.82rem; }
+.saved-map-folder-tag { color:var(--gm-muted); font-size:.75rem; white-space:nowrap; padding:4px 7px; border:1px solid var(--gm-border); border-radius:6px; }
+@media(max-width:520px) { .save-folder-select { max-width:130px; } .saved-map-folder-tag { align-self:flex-start; } }
+
+/* Ajustes de contraste e legibilidade do tema claro */
+body.light-theme {
+  --gm-dark: #F4F7FB;
+  --gm-card: #FFFFFF;
+  --gm-border: #B8C4D3;
+  --gm-text: #172033;
+  --gm-muted: #526176;
+  --gm-canvas: #EAF0F7;
+  --gm-node-text: #172033;
+  background-color: var(--gm-dark);
+  color: var(--gm-text);
+}
+body.light-theme .topbar,
+body.light-theme .modal-card,
+body.light-theme .dropdown-menu,
+body.light-theme .node-toolbar,
+body.light-theme .bottom-controls,
+body.light-theme .control-panel,
+body.light-theme .toolbar-panel {
+  background-color: #FFFFFF;
+  color: #172033;
+  border-color: #B8C4D3;
+}
+body.light-theme .brand-title,
+body.light-theme .modal-header h3,
+body.light-theme .tool-btn,
+body.light-theme .zoom-controls button,
+body.light-theme .zoom-controls span,
+body.light-theme .close-modal,
+body.light-theme .field-label,
+body.light-theme label,
+body.light-theme .shortcuts-hint,
+body.light-theme .dropdown-menu button {
+  color: #172033;
+}
+body.light-theme input,
+body.light-theme textarea,
+body.light-theme select,
+body.light-theme .map-title-input,
+body.light-theme .folder-filter,
+body.light-theme .node-notes-input,
+body.light-theme .editable-content-box {
+  background: #FFFFFF !important;
+  color: #172033 !important;
+  border-color: #AAB8C8 !important;
+}
+body.light-theme input::placeholder,
+body.light-theme textarea::placeholder {
+  color: #64748B !important;
+  opacity: 1;
+}
+body.light-theme .btn-outline,
+body.light-theme .fmt-btn,
+body.light-theme .step-btn,
+body.light-theme .swatch {
+  color: #172033;
+  border-color: #AAB8C8;
+}
+body.light-theme .canvas-wrapper {
+  background-color: #EAF0F7;
+  background-image: radial-gradient(circle, #B9C6D6 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+body.light-theme .map-node {
+  color: #172033;
+  border-color: var(--node-border, #64748B);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .14);
+}
+body.light-theme .map-node.root-node { color: #FFFFFF; }
+body.light-theme .toast { background: #FFFFFF; color: #172033; border-color: #AAB8C8; }
+body.light-theme .ai-notice-text { color: #334155; }
+body.light-theme .ai-prompt-container { color: #172033; }
+body.light-theme .dropdown-menu button:hover,
+body.light-theme .tool-btn:hover,
+body.light-theme .fmt-btn:hover { background: #E8EEF6; color: #0F172A; }
+
+/* Linhas podem ser selecionadas e arrastadas independentemente do canvas. */
+.connections-layer { overflow: visible; }
+.connections-layer path { pointer-events: stroke; cursor: grab; }
+.connections-layer path:active { cursor: grabbing; }
+.connection-handle { pointer-events: all !important; cursor: grab !important; }
+.connection-handle:active { cursor: grabbing !important; }
